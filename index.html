@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="INFT Lernapp">
+<link rel="manifest" href="manifest.json">
+<title>INFT Lernapp – Routing & MQTT</title>
+<style>
+:root{--bg:#0b1220;--panel:#131e30;--panel2:#1b2940;--text:#edf3ff;--muted:#a9b8ce;--line:#2b3b55;--accent:#69a7ff;--good:#43c58b;--bad:#ff887d;--gold:#f3c969}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px 16px;background:linear-gradient(145deg,#172b49,#101827);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:23px;margin:0}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+main{max-width:850px;margin:auto;padding:16px 14px 100px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+h2{font-size:22px;margin:5px 0 10px}h3{font-size:17px;margin:12px 0 6px}p{margin:7px 0}.muted{color:var(--muted)}.tag{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);font-weight:800}
+nav{display:flex;gap:7px;overflow:auto;padding:12px 14px;background:var(--bg);position:sticky;top:76px;z-index:4;border-bottom:1px solid var(--line)}
+nav button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:10px 13px;font-weight:650;white-space:nowrap}
+nav button.active,.btn.primary{background:var(--accent);color:#071326;border-color:var(--accent)}
+button{cursor:pointer}button:disabled{opacity:.55}
+.page{display:none}.page.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.tile{padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:13px}
+.callout{border-left:4px solid var(--accent);padding:11px 13px;background:var(--panel2);border-radius:0 10px 10px 0;margin:10px 0}
+.goodbox{border-left-color:var(--good)}.warn{border-left-color:var(--gold)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#09111e;border:1px solid var(--line);padding:2px 5px;border-radius:5px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#09111e;padding:12px;border:1px solid var(--line);border-radius:10px;color:#dbe9ff}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:9px 0}td,th{border:1px solid var(--line);padding:8px;text-align:left}th{background:var(--panel2)}
+input,select,textarea{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#09111e;color:var(--text);font:inherit;margin:5px 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.quizopt{display:block;width:100%;text-align:left;padding:12px;margin:7px 0;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.quizopt.correct{border-color:var(--good);background:#143629}.quizopt.wrong{border-color:var(--bad);background:#3a2027}
+.feedback{padding:10px;border-radius:9px;background:var(--panel2);margin-top:8px}
+.progress{height:8px;background:#26344a;border-radius:20px;overflow:hidden}.progress>i{display:block;height:100%;background:var(--good);width:0}
+.small{font-size:13px}.hide{display:none!important}.lessonlist button{display:block;width:100%;text-align:left;margin:7px 0;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text)}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:25px 0}
+@media(min-width:700px){header{padding-left:max(20px,calc((100vw - 850px)/2))}nav{padding-left:max(14px,calc((100vw - 850px)/2))}}
+</style></head>
+<body>
+<header><h1>INFT Lernapp</h1><p>Routing · Subnetting · MQTT 3.1.1 | Lernweg von null bis Klassenarbeit</p></header>
+<nav id="nav">
+<button class="active" data-page="home">Start</button><button data-page="basics">Basics</button><button data-page="routing">Routing</button><button data-page="subnet">Subnetting</button><button data-page="mqtt">MQTT</button><button data-page="worksheets">Arbeitsblätter</button><button data-page="test">Prüfung</button>
+</nav>
+<main>
+<section class="page active" id="home">
+<div class="card"><div class="tag">Dein Lernstand</div><h2>Erst verstehen. Dann selbst lösen.</h2><p class="muted">Diese App führt dich von den Grundlagen bis zu den Aufgabentypen deiner beiden PDFs. Arbeite die Kapitel der Reihe nach durch. Bei jeder Aufgabe gibt es eine Erklärung, nicht nur eine Lösung.</p><div class="row"><div><b id="percent">0 %</b><div class="progress"><i id="progress"></i></div></div><div><b id="done">0 / 6 Kapitel</b><div class="muted small">abgeschlossen</div></div></div></div>
+<div class="grid">
+<div class="tile"><b>🌐 Routing</b><p class="small muted">Router, Tabellen, Next Hop, Default Route</p></div><div class="tile"><b>🧮 Subnetting</b><p class="small muted">Netzadresse, Broadcast, Hostbereich, CIDR</p></div><div class="tile"><b>📨 MQTT</b><p class="small muted">CONNECT, CONNACK, Topics, Sessions, Retain</p></div><div class="tile"><b>📝 Arbeitsblätter</b><p class="small muted">Aufgabentypen verstehen und trainieren</p></div>
+</div>
+<div class="card"><h3>Empfohlene Reihenfolge</h3><div class="lessonlist">
+<button data-jump="basics"><b>1. Netzwerk-Basics</b><br><span class="muted small">IP, MAC, Switch, Router, Gateway</span></button>
+<button data-jump="routing"><b>2. Routing verstehen</b><br><span class="muted small">Routing-Tabelle lesen und erstellen</span></button>
+<button data-jump="subnet"><b>3. Subnetting rechnen</b><br><span class="muted small">Netze sauber berechnen</span></button>
+<button data-jump="mqtt"><b>4. MQTT vollständig verstehen</b><br><span class="muted small">Verbindung, Abos und Speichermechanismen</span></button>
+<button data-jump="worksheets"><b>5. Arbeitsblätter üben</b><br><span class="muted small">Mit Lösungsweg und Begründung</span></button>
+</div></div>
+<div class="callout warn"><b>Wichtig:</b> Die App speichert deinen Lernfortschritt auf diesem Gerät im Browser. Für die Offline-Nutzung musst du die App einmal vollständig laden bzw. installieren, solange Internet verfügbar ist.</div>
+</section>
+
+<section class="page" id="basics">
+<div class="tag">Kapitel 1</div><h2>Netzwerk-Basics – wirklich bei null</h2>
+<div class="card"><h3>Was ist ein Netzwerk?</h3><p>Ein Netzwerk ist eine Verbindung mehrerer Geräte, damit sie Daten austauschen können. Ein PC schickt beispielsweise eine Anfrage an einen Server. Damit die Daten ankommen, müssen Geräte und Netzwerke eindeutig adressiert sein.</p><pre>PC A ──┐
+       ├── Switch ── Router ── anderes Netzwerk / Internet
+PC B ──┘</pre><p><b>Bild im Kopf:</b> Der Switch ist wie ein Verteiler innerhalb eines Gebäudes. Der Router ist wie eine Kreuzung zwischen verschiedenen Straßennetzen.</p></div>
+<div class="card"><h3>IP-Adresse und MAC-Adresse</h3><p><b>IP-Adresse:</b> logische Adresse, mit der ein Gerät in einem IP-Netz erreichbar ist, z. B. <code>192.168.1.25</code>.</p><p><b>MAC-Adresse:</b> Adresse einer Netzwerkschnittstelle auf der lokalen Verbindung. Ein Switch nutzt MAC-Adressen, um Ethernet-Frames im lokalen Netz weiterzuleiten.</p><div class="callout">Merke: In deiner Zusammenfassung: Switch → OSI-Schicht 2 → MAC-Adresse. Router → OSI-Schicht 3 → IP-Adresse.</div></div>
+<div class="card"><h3>Switch vs. Router</h3><table><tr><th></th><th>Switch</th><th>Router</th></tr><tr><td>Aufgabe</td><td>Geräte im lokalen Netz verbinden</td><td>Unterschiedliche IP-Netze verbinden</td></tr><tr><td>OSI-Schicht</td><td>2</td><td>3</td></tr><tr><td>Adresse</td><td>MAC</td><td>IP</td></tr></table></div>
+<div class="card"><h3>Was ist ein Default Gateway?</h3><p>Wenn dein PC ein Ziel außerhalb seines eigenen Subnetzes erreichen möchte, schickt er die Daten an das Default Gateway. Das ist normalerweise die IP-Adresse der Router-Schnittstelle im eigenen Netz.</p><pre>PC:       192.168.1.10
+Gateway:  192.168.1.1
+Ziel:     8.8.8.8 (außerhalb des lokalen Netzes)
+Weg:      PC → Router 192.168.1.1 → weiter</pre></div>
+<div class="card"><h3>Mini-Check</h3><div data-quiz="basics"></div></div>
+<button class="btn primary" onclick="complete('basics')">Kapitel als gelernt markieren</button>
+</section>
+
+<section class="page" id="routing">
+<div class="tag">Kapitel 2</div><h2>Routing – den Weg der Daten finden</h2>
+<div class="card"><h3>1. Routing-Tabelle lesen</h3><p>Ein Router schaut auf die Ziel-IP eines Pakets und sucht eine passende Zeile in seiner Routing-Tabelle.</p><table><tr><th>Zielnetz</th><th>Nächster Router</th><th>Maske</th></tr><tr><td>192.168.1.0</td><td>* (direkt)</td><td>/24</td></tr><tr><td>192.168.2.0</td><td>192.168.1.2</td><td>/24</td></tr><tr><td>0.0.0.0</td><td>192.168.1.1</td><td>/0</td></tr></table><p><b>* = direkt angrenzend:</b> Der Router erreicht dieses Zielnetz über eine eigene Schnittstelle, ohne erst zu einem anderen Router zu springen.</p><p><b>0.0.0.0 /0 = Default Route:</b> Auffangroute für Ziele, für die keine spezifischere passende Route existiert.</p></div>
+<div class="card"><h3>2. Wichtig: Longest Prefix Match</h3><p>Wenn mehrere Routing-Einträge passen, wird normalerweise der Eintrag mit dem längsten passenden Präfix gewählt – also der spezifischste Eintrag. Beispiel: /24 ist spezifischer als /16; /0 passt grundsätzlich als Standardroute.</p><div class="callout">Nicht einfach blind die erste Zeile nehmen: Bei echten Routing-Tabellen zählt die spezifischste passende Route. Wenn dein Arbeitsblatt ausdrücklich eine zeilenweise Prüfmethode vorgibt, beachte genau diese Aufgabenanweisung.</div></div>
+<div class="card"><h3>3. Vorgehen bei Routing-Aufgaben</h3><ol><li>Notiere die Ziel-IP.</li><li>Prüfe, zu welchem Netz jeder Tabelleneintrag gehört.</li><li>Prüfe, ob die Ziel-IP in diesem Netz liegt.</li><li>Wähle die passendste Route.</li><li>Gib den Next Hop (nächsten Router) oder „direkt“ an.</li></ol></div>
+<div class="card"><h3>4. Routing-Tabellen erstellen</h3><p>Für jede direkt angeschlossene Verbindung kommt ein Eintrag mit dem zugehörigen Netz und „direkt“/„*“ in die Tabelle. Für entfernte Netze trägst du den Router ein, über den sie erreichbar sind. Zusätzlich gibt es meist eine Default Route, z. B. ins Internet.</p><p>Aus dem Netzwerkplan musst du deshalb ablesen: Netzadresse, Netzmaske und IP des Nachbarrouters auf dem gemeinsamen Verbindungsnetz.</p></div>
+<div class="card"><h3>5. Beispiel aus deinem Blatt: Router-Aufgabe mit zwei Netzen</h3><p>Ein Router hat direkt angeschlossene Netze <code>192.168.0.0/24</code> und <code>192.168.68.0/24</code>. Entfernte Netze werden über Nachbarrouter erreicht. Das Blatt zeigt außerdem die Netze <code>192.168.160.0/20</code> und <code>192.168.128.0/19</code> sowie eine Default Route über <code>192.168.0.1</code>.</p><p>Für eine Ziel-IP wie <code>192.168.150.1</code> musst du zuerst testen, welche Netzbereiche sie treffen. <code>192.168.150.1</code> liegt im Bereich von <code>192.168.128.0/19</code> (128–159 im dritten Oktett), also geht sie über den in der Tabelle zugehörigen Next Hop <code>192.168.68.3</code>.</p></div>
+<div class="card"><h3>Interaktiver Routing-Entscheider</h3><label>Ziel-IP</label><input id="dest" value="192.168.150.1"><button class="btn primary" onclick="routeDemo()">Route bestimmen</button><div id="routeOut" class="feedback">Gib eine Ziel-IP ein und lass dir die Entscheidung erklären.</div></div>
+<div class="card"><h3>Mini-Check</h3><div data-quiz="routing"></div></div>
+<button class="btn primary" onclick="complete('routing')">Kapitel als gelernt markieren</button>
+</section>
+
+<section class="page" id="subnet">
+<div class="tag">Kapitel 3</div><h2>Subnetting – IP-Netze berechnen</h2>
+<div class="card"><h3>Was bedeutet /24 oder /27?</h3><p>Eine IPv4-Adresse hat 32 Bits. Die Zahl nach dem Schrägstrich sagt, wie viele Bits den Netzwerkteil bilden. Der Rest sind Host-Bits.</p><pre>/24 → 32 − 24 = 8 Host-Bits
+/27 → 32 − 27 = 5 Host-Bits
+/30 → 32 − 30 = 2 Host-Bits</pre></div>
+<div class="card"><h3>Wie viele Host-Adressen?</h3><p>Für normale IPv4-Subnetze in deinen Aufgaben gilt:</p><pre>n = 32 − Präfixlänge
+Anzahl nutzbarer Hosts = 2ⁿ − 2</pre><p>Die zwei abgezogenen Adressen sind Netzadresse und Broadcast-Adresse.</p><table><tr><th>Maske</th><th>Host-Bits</th><th>Nutzbare Hosts</th></tr><tr><td>/24</td><td>8</td><td>254</td></tr><tr><td>/27</td><td>5</td><td>30</td></tr><tr><td>/30</td><td>2</td><td>2</td></tr></table></div>
+<div class="card"><h3>Netzadresse, Broadcast und Hostbereich</h3><p>Die Netzadresse bezeichnet das ganze Subnetz. Die Broadcast-Adresse ist die letzte Adresse im Subnetz. Dazwischen liegen die nutzbaren Hostadressen.</p><p>Beispiel: <code>192.168.1.0/24</code></p><pre>Netzadresse:     192.168.1.0
+Erster Host:     192.168.1.1
+Letzter Host:    192.168.1.254
+Broadcast:       192.168.1.255</pre></div>
+<div class="card"><h3>Netzadresse bei /26 – Schritt für Schritt</h3><p>Gegeben: <code>10.40.53.4/26</code>. /26 entspricht der Maske <code>255.255.255.192</code>. Im letzten Oktett ist die Blockgröße 256 − 192 = 64. Die Netzbereiche beginnen bei 0, 64, 128 und 192. Die 4 liegt im Bereich 0–63.</p><pre>Netzadresse: 10.40.53.0
+Broadcast:   10.40.53.63
+Hosts:       10.40.53.1 bis .62</pre></div>
+<div class="card"><h3>Subnetz-Rechner</h3><div class="row"><div><label>IPv4-Adresse</label><input id="ipcalc" value="10.40.53.4"></div><div><label>Präfix (/)</label><input id="prefix" type="number" min="1" max="30" value="26"></div></div><button class="btn primary" onclick="subnetCalc()">Berechnen</button><div id="subnetOut" class="feedback">Ergebnis erscheint hier.</div></div>
+<div class="card"><h3>Arbeitsblatt: Wie viele PCs passen?</h3><p>Ein Netz soll mindestens 20 PCs aufnehmen. Du brauchst so viele Host-Bits, dass <code>2ⁿ − 2 ≥ 20</code>.</p><p>4 Bits: 14 Hosts – zu wenig. 5 Bits: 30 Hosts – ausreichend. Also Präfix <code>/27</code>.</p><div data-quiz="subnet"></div></div>
+<button class="btn primary" onclick="complete('subnet')">Kapitel als gelernt markieren</button>
+</section>
+
+<section class="page" id="mqtt">
+<div class="tag">Kapitel 4</div><h2>MQTT 3.1.1 – alle Konzepte</h2>
+<div class="card"><h3>MQTT-Grundidee</h3><p>MQTT ist ein Nachrichtenprotokoll. Ein Client (z. B. Temperatursensor) sendet Nachrichten an einen Broker. Andere Clients können Topics abonnieren und erhalten passende Nachrichten.</p><pre>Sensor (Publisher) → Broker → Display (Subscriber)
+                         Topic: schule/raum101/temperatur</pre><p><b>Topic:</b> Nachrichtenkanal/-pfad. <b>Publish:</b> Nachricht senden. <b>Subscribe:</b> Topic abonnieren.</p></div>
+<div class="card"><h3>CONNECT und CONNACK</h3><pre>Client                         Broker
+  | -------- CONNECT ---------> |
+  | <------- CONNACK ---------- |</pre><p>CONNECT kommt vom Client und fordert eine Verbindung an. CONNACK ist die Antwort des Brokers. Erst bei erfolgreicher Verbindung darf der Client normal PUBLISH oder SUBSCRIBE verwenden.</p><p>Reihenfolge: TCP-Verbindung → CONNECT → CONNACK → Akzeptanz prüfen → PUBLISH/SUBSCRIBE.</p></div>
+<div class="card"><h3>CONNECT-Felder</h3><table><tr><th>Feld</th><th>Bedeutung</th></tr><tr><td>Protocol Name</td><td>MQTT</td></tr><tr><td>Protocol Level</td><td>MQTT 3.1.1 = 4</td></tr><tr><td>Clean Session</td><td>Neue Sitzung oder gespeicherte Sitzung weiterverwenden</td></tr><tr><td>Keep Alive</td><td>Maximale Zeit ohne MQTT-Kommunikation</td></tr><tr><td>Client Identifier</td><td>Kennung des Clients</td></tr><tr><td>Will Flag</td><td>Zeigt an, ob ein LWT hinterlegt ist</td></tr><tr><td>Will QoS / Retain</td><td>QoS bzw. Retain-Einstellung der Will-Nachricht</td></tr><tr><td>Will Topic / Message</td><td>Ziel-Topic und Inhalt der Will-Nachricht</td></tr><tr><td>Username / Password</td><td>Anmeldedaten, falls erforderlich</td></tr></table></div>
+<div class="card"><h3>Clean Session und Session Present</h3><p><b>Clean Session = 1:</b> neue, saubere Sitzung; alte Session-Daten werden nicht weiterverwendet.</p><p><b>Clean Session = 0:</b> vorhandene Session-Daten können weiterverwendet werden, z. B. frühere Subscriptions und bestimmte noch nicht zugestellte QoS-Nachrichten.</p><p><b>Session Present = 1:</b> Broker meldet im CONNACK, dass gespeicherte Session-Daten vorhanden sind. <b>= 0:</b> keine gespeicherte Session wird weiterverwendet.</p><div class="callout">Wichtig: Eine Persistent Session ist an die Client-ID gebunden. Bei Wiederverbindung muss derselbe Client Identifier verwendet werden.</div></div>
+<div class="card"><h3>Keep Alive, PINGREQ und PINGRESP</h3><p>Keep Alive ist die vereinbarte maximale Zeit ohne MQTT-Kommunikation. Wenn keine normalen Nachrichten fließen, kann der Client PINGREQ senden; der Broker antwortet mit PINGRESP.</p><pre>Client -------- PINGREQ -------> Broker
+Client <------- PINGRESP ------- Broker</pre></div>
+<div class="card"><h3>Will Flag und LWT</h3><p>LWT bedeutet Last Will and Testament. Der Client hinterlegt beim Verbindungsaufbau eine Nachricht. Bricht die Verbindung unerwartet ab, kann der Broker diese Nachricht veröffentlichen.</p><pre>Will Flag: 1
+Will Topic: schule/raum101/esp32/status
+Will Message: offline</pre><p>Das ist wie eine vorbereitete Statusmeldung: „Dieser Client ist offline“.</p></div>
+<div class="card"><h3>CONNACK Return Codes</h3><table><tr><th>Code</th><th>Bedeutung</th></tr><tr><td>0</td><td>Verbindung akzeptiert</td></tr><tr><td>1</td><td>Falsche Protokollversion</td></tr><tr><td>2</td><td>Client Identifier abgelehnt</td></tr><tr><td>3</td><td>Broker nicht verfügbar</td></tr><tr><td>4</td><td>Benutzername oder Passwort ungültig</td></tr><tr><td>5</td><td>Nicht autorisiert</td></tr></table><p>Return Code 0 bedeutet erfolgreich. Ein anderer Code bedeutet Ablehnung; dann sind normale PUBLISH-/SUBSCRIBE-Aktionen noch nicht möglich.</p></div>
+<div class="card"><h3>SUBSCRIBE vs. UNSUBSCRIBE</h3><table><tr><th>SUBSCRIBE</th><th>UNSUBSCRIBE</th></tr><tr><td>Topic abonnieren</td><td>Topic-Abonnement abbestellen</td></tr><tr><td>Packet Identifier</td><td>Packet Identifier</td></tr><tr><td>List of Subscriptions</td><td>List of Topics</td></tr><tr><td>Topic Filter + Requested QoS je Eintrag</td><td>Nur Topic Filter je Eintrag</td></tr><tr><td>Antwort: SUBACK</td><td>Antwort: UNSUBACK</td></tr></table><p>UNSUBSCRIBE kann mehrere Topic Filter enthalten. Es braucht keinen QoS-Wert pro Eintrag. Der Packet Identifier wird in der Bestätigung wiederholt, damit Anfrage und Antwort zugeordnet werden.</p><pre>Client ------ UNSUBSCRIBE (ID 42) -----> Broker
+Client <--------- UNSUBACK (ID 42) ----- Broker</pre><p>Wird nur <code>schule/raum101/temperatur</code> abbestellt, bleibt ein separates CO₂-Abonnement bestehen.</p></div>
+<div class="card"><h3>Retained Message</h3><p>Retain betrifft eine einzelne Nachricht bzw. ein Topic. Bei <code>Retain = 1</code> speichert der Broker die letzte retained Nachricht dieses Topics. Ein später abonnierender Client erhält diesen letzten Wert sofort.</p><pre>Sensor publiziert: 22.4, Retain = 1
+Broker speichert:  22.4
+Neuer Subscriber abonniert → erhält sofort 22.4</pre><p>Sendet der Sensor später 22.6 ebenfalls mit Retain = 1, ersetzt 22.6 den alten retained Wert 22.4. Es wird nicht die ganze Nachrichtenhistorie gespeichert.</p></div>
+<div class="card"><h3>Persistent Session</h3><p>Persistent Session betrifft die Sitzung eines Clients, nicht eine einzelne Nachricht. Mit CleanSession = 0 kann der Broker Subscriptions und bestimmte QoS-Zustände speichern. Bei Wiederverbindung mit derselben Client-ID kann der Client seine Sitzung fortsetzen.</p><div class="callout"><b>Der große Unterschied:</b><br>Retained Message = letzter Nachrichtenwert eines Topics.<br>Persistent Session = Sitzungszustand eines Clients.</div></div>
+<div class="card"><h3>Retain oder Persistent Session?</h3><p>Display soll beim ersten Abonnieren sofort den letzten Temperaturwert erhalten → <b>Retained Message</b>.</p><p>Client soll nach einer Unterbrechung gespeicherte Subscriptions weiterverwenden → <b>Persistent Session</b>.</p></div>
+<div class="card"><h3>Wireshark/MQTT.fx – was sollst du verstehen?</h3><p>Die Praxisblätter lassen dich CONNECT/CONNACK und UNSUBSCRIBE/UNSUBACK beobachten. Wireshark kann Paketfelder wie Client Identifier, Clean Session, Session Present, Return Code, Packet Identifier, QoS und Retain sichtbar machen. MQTT.fx zeigt je nach Version nicht alle Protokolldetails. Verwende nur freigegebene Übungsbroker und Testzugänge; keine echten Passwörter mitschneiden.</p></div>
+<div class="card"><h3>MQTT Mini-Check</h3><div data-quiz="mqtt"></div></div>
+<button class="btn primary" onclick="complete('mqtt')">Kapitel als gelernt markieren</button>
+</section>
+
+<section class="page" id="worksheets">
+<div class="tag">Kapitel 5</div><h2>Arbeitsblätter – Aufgaben verstehen</h2>
+<p class="muted">Hier sind die Aufgabentypen aus deinem 63-seitigen Dokument in Lernschritte übersetzt. Versuche erst selbst, dann öffne den Lösungsweg.</p>
+<div class="card"><h3>Routing-Arbeitsblätter</h3>
+<details open><summary><b>Aufgabe: Netzadresse und gleiches Netz bestimmen</b></summary><p>Gegeben: PC <code>10.40.53.4</code>, Maske <code>255.255.255.192 (/26)</code>, Gateway <code>10.40.53.1</code>.</p><p>Blockgröße im letzten Oktett: 256 − 192 = 64. Die Netze beginnen bei 0, 64, 128, 192. Die IP .4 liegt im Bereich 0–63.</p><div class="callout goodbox">Netzadresse: <b>10.40.53.0/26</b>. Hostbereich .1 bis .62, Broadcast .63.</div><p>Prüfe eine andere IP, indem du sie demselben Bereich zuordnest. 10.40.53.33 ist im selben Netz; 10.40.53.88 liegt im nächsten /26-Netz; 10.40.54.5 liegt in einem anderen dritten Oktett.</p></details>
+<details><summary><b>Aufgabe: Next Hop aus Routing-Tabelle wählen</b></summary><p>Arbeitsblatt-Tabelle enthält u. a. <code>192.168.160.0/20 → 192.168.68.2</code> und <code>192.168.128.0/19 → 192.168.68.3</code>.</p><p>Bei Ziel <code>192.168.150.1</code>: /20 reicht im dritten Oktett von 160 bis 175, daher passt es nicht. /19 reicht von 128 bis 159, daher passt es. Ergebnis: Next Hop <b>192.168.68.3</b>.</p></details>
+<details><summary><b>Aufgabe: Routing-Tabelle aus Netzwerkplan erstellen</b></summary><ol><li>Markiere alle Netze, die direkt an den Router angeschlossen sind.</li><li>Trage deren Netzadressen und Masken mit Gateway „*“/direkt ein.</li><li>Für jedes entfernte Netz: finde den Nachbarrouter, der dieses Netz erreichen kann.</li><li>Trage dessen IP im gemeinsamen Verbindungsnetz als Gateway ein.</li><li>Wenn Internetzugang gefordert ist, ergänze eine Default Route <code>0.0.0.0/0</code> über den Internet-Router.</li></ol><div class="callout">Nicht die IP des entfernten Zielnetzes als Gateway eintragen: Gateway ist der nächste Router auf dem Weg.</div></details>
+</div>
+<div class="card"><h3>MQTT CONNECT/CONNACK-Arbeitsblatt</h3>
+<details open><summary><b>Felder zuordnen</b></summary><table><tr><td>Protocol Name</td><td>MQTT</td></tr><tr><td>Protocol Level</td><td>4 = MQTT 3.1.1</td></tr><tr><td>Client Identifier</td><td>eindeutige Client-Kennung</td></tr><tr><td>Clean Session</td><td>neue oder fortsetzbare Session</td></tr><tr><td>Keep Alive</td><td>maximale Zeit ohne MQTT-Kommunikation</td></tr><tr><td>Will Flag</td><td>LWT vorhanden oder nicht</td></tr><tr><td>Username/Password</td><td>Anmeldedaten</td></tr></table></details>
+<details><summary><b>Fehlerfall: Return Code = 4</b></summary><p>Code 4 bedeutet Benutzername oder Passwort ungültig. Die Verbindung wurde nicht akzeptiert. Der Client darf danach noch nicht normal PUBLISH oder SUBSCRIBE verwenden.</p></details>
+<details><summary><b>Reihenfolge vervollständigen</b></summary><p>1. TCP-Verbindung aufbauen → 2. CONNECT senden → 3. CONNACK empfangen → 4. prüfen, ob akzeptiert → 5. PUBLISH oder SUBSCRIBE verwenden.</p></details>
+</div>
+<div class="card"><h3>UNSUBSCRIBE-Arbeitsblatt</h3>
+<details open><summary><b>Packet Identifier</b></summary><p>UNSUBSCRIBE hat ID 42. Das passende UNSUBACK hat ebenfalls ID <b>42</b>. Damit weiß der Client, auf welche Anfrage die Bestätigung gehört.</p></details>
+<details><summary><b>Mehrere Topics abbestellen</b></summary><p>Stehen Temperatur, CO₂ und Licht in der List of Topics, werden alle drei entsprechenden Abonnements entfernt. Andere nicht genannte Abonnements bleiben bestehen.</p></details>
+<details><summary><b>SUBSCRIBE/UNSUBSCRIBE vergleichen</b></summary><p>SUBSCRIBE fügt ein Abonnement hinzu und enthält Requested QoS je Subscription; Broker antwortet SUBACK. UNSUBSCRIBE entfernt Abonnements und enthält nur die Topic Filter; Broker antwortet UNSUBACK.</p></details>
+</div>
+<div class="card"><h3>Retain und Persistent Session Arbeitsblatt</h3>
+<details open><summary><b>Situation richtig zuordnen</b></summary><p>„Neuer Subscriber soll letzten Lampenzustand sofort sehen“ → Retained Message.</p><p>„Client soll nach Neustart seine alten Abonnements weiterverwenden“ → Persistent Session.</p><p>„Broker soll letzten Messwert eines Topics speichern“ → Retain Flag im PUBLISH.</p><p>„Broker soll Sitzungsdaten eines Clients speichern“ → CleanSession = 0 und Client-ID.</p></details>
+<details><summary><b>Session Present bestimmen</b></summary><p>Bei erfolgreichem CONNACK bedeutet Session Present = 1: gespeicherte Session vorhanden und fortgesetzt. Session Present = 0: keine gespeicherte Session wird weiterverwendet.</p></details>
+</div>
+<button class="btn primary" onclick="complete('worksheets')">Arbeitsblatt-Kapitel als gelernt markieren</button>
+</section>
+
+<section class="page" id="test">
+<div class="tag">Kapitel 6</div><h2>Prüfungssimulation</h2><p class="muted">Gemischte Fragen aus Routing, Subnetting und MQTT. Beantworte sie ohne nachzuschauen.</p>
+<div class="card"><div id="exam"></div><button class="btn primary" id="nextExam" disabled>Weiter</button></div>
+</section>
+<footer>Offlinefähige Lernapp · Inhalte aus den bereitgestellten INFT-Unterlagen · Lernstand bleibt lokal auf diesem Gerät</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const chapters=['basics','routing','subnet','mqtt','worksheets','test'];
+let finished=JSON.parse(localStorage.getItem('inft_done')||'[]');
+function update(){let n=finished.length;$('#done').textContent=n+' / 6 Kapitel';$('#percent').textContent=Math.round(n/6*100)+' %';$('#progress').style.width=(n/6*100)+'%'}
+function complete(id){if(!finished.includes(id))finished.push(id);localStorage.setItem('inft_done',JSON.stringify(finished));update();alert('Kapitel als gelernt markiert. Du kannst es jederzeit wiederholen.')}
+function show(id){$$('.page').forEach(p=>p.classList.toggle('active',p.id===id));$$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo(0,0)}
+$$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.page));$$('[data-jump]').forEach(b=>b.onclick=()=>show(b.dataset.jump));
+const quizData={
+basics:{q:'Welches Gerät verbindet unterschiedliche IP-Netzwerke?',o:['Switch','Router','Repeater','Sensor'],a:1,e:'Ein Router arbeitet auf OSI-Schicht 3 und leitet zwischen IP-Netzen weiter.'},
+routing:{q:'Was bedeutet * in der Routing-Tabelle deiner Unterlagen?',o:['Internet','Unbekannter Router','Direkt angrenzendes Netz','Broadcast'],a:2,e:'* steht für direkt angrenzend: Das Netz ist direkt mit einer Router-Schnittstelle verbunden.'},
+subnet:{q:'Wie viele nutzbare Host-Adressen hat ein /27-Netz?',o:['14','30','32','62'],a:1,e:'32−27 = 5 Host-Bits. 2⁵−2 = 30 nutzbare Adressen.'},
+mqtt:{q:'Was ist der Unterschied zwischen Retained Message und Persistent Session?',o:['Beides speichert nur Passwörter','Retain speichert den letzten Topic-Wert; Persistent Session speichert Client-Sitzungsdaten','Retain speichert die ganze Historie; Session speichert IP-Adressen','Es gibt keinen Unterschied'],a:1,e:'Retain bezieht sich auf den letzten Nachrichtenwert eines Topics. Persistent Session bezieht sich auf den Zustand eines Clients.'}
+};
+$$('[data-quiz]').forEach(el=>{let d=quizData[el.dataset.quiz];el.innerHTML='<p><b>'+d.q+'</b></p>'+d.o.map((x,i)=>'<button class="quizopt" data-i="'+i+'">'+x+'</button>').join('')+'<div class="feedback muted">Wähle eine Antwort.</div>';el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.querySelectorAll('button').forEach(x=>{x.disabled=true;if(+x.dataset.i===d.a)x.classList.add('correct')});if(+b.dataset.i!==d.a)b.classList.add('wrong');el.querySelector('.feedback').textContent=d.e})});
+function ipNum(ip){let a=ip.split('.').map(Number);if(a.length!==4||a.some(x=>!Number.isInteger(x)||x<0||x>255))throw Error('Ungültige IPv4-Adresse');return a.reduce((n,x)=>(n*256+x)>>>0,0)>>>0}
+function ipStr(n){return [n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.')}
+function maskNum(p){return p===0?0:(0xffffffff<<(32-p))>>>0}
+function subnetCalc(){try{let ip=$('#ipcalc').value,p=+$('#prefix').value;if(!Number.isInteger(p)||p<1||p>30)throw Error('Präfix muss zwischen 1 und 30 liegen.');let n=ipNum(ip),m=maskNum(p),net=(n&m)>>>0,bcast=(net|(~m>>>0))>>>0;$('#subnetOut').innerHTML='<b>Netzadresse:</b> '+ipStr(net)+'/'+p+'<br><b>Broadcast:</b> '+ipStr(bcast)+'<br><b>Erster Host:</b> '+ipStr(net+1)+'<br><b>Letzter Host:</b> '+ipStr(bcast-1)+'<br><b>Nutzbare Hosts:</b> '+(2**(32-p)-2)+'<br><span class="muted">Rechenweg: IP und Netzmaske bitweise UND ergibt die Netzadresse.</span>'}catch(e){$('#subnetOut').textContent=e.message}}
+function routeDemo(){try{let x=ipNum($('#dest').value);let routes=[['192.168.0.0',24,'direkt'],['192.168.68.0',24,'direkt'],['192.168.160.0',20,'192.168.68.2'],['192.168.128.0',19,'192.168.68.3'],['0.0.0.0',0,'192.168.0.1']];let matches=routes.filter(r=>(x&maskNum(r[1]))>>>0===ipNum(r[0])).sort((a,b)=>b[1]-a[1]);let r=matches[0];$('#routeOut').innerHTML=r?'<b>Gewählte Route:</b> '+r[0]+'/'+r[1]+'<br><b>Next Hop:</b> '+r[2]+'<br>Es wurde die spezifischste passende Route gewählt.':'Keine Route gefunden.'}catch(e){$('#routeOut').textContent=e.message}}
+const examQs=[
+['Ein PC hat 10.40.53.4/26. Welche Netzadresse gehört dazu?',['10.40.53.0','10.40.53.4','10.40.53.64','10.40.53.255'],0,'/26 hat Blockgröße 64 im letzten Oktett. .4 liegt im Block 0–63.'],
+['Welche Reihenfolge ist beim ersten MQTT-Kontakt korrekt?',['CONNECT, TCP, CONNACK','TCP, CONNECT, CONNACK','CONNACK, TCP, CONNECT','TCP, CONNACK, CONNECT'],1,'Zuerst TCP-Verbindung, dann CONNECT und anschließend CONNACK.'],
+['Was bedeutet CONNACK Return Code 4?',['Broker nicht verfügbar','Falsche Protokollversion','Benutzername oder Passwort ungültig','Verbindung akzeptiert'],2,'Code 4 steht für ungültige Anmeldedaten.'],
+['UNSUBSCRIBE hat Packet Identifier 73. Welche ID steht im zugehörigen UNSUBACK?',['72','73','74','0'],1,'Die Antwort übernimmt dieselbe Vorgangsnummer, damit sie zugeordnet werden kann.'],
+['Ein neuer Subscriber soll sofort den zuletzt gespeicherten Messwert erhalten. Was wird benötigt?',['Persistent Session','Retained Message','Default Gateway','UNSUBACK'],1,'Retain speichert den letzten Wert eines Topics für spätere Subscriber.'],
+['Wie viele nutzbare Hosts hat /30?',['1','2','4','6'],1,'32−30=2 Host-Bits; 2²−2=2.'],
+['Was bedeutet Clean Session = 0?',['Immer eine neue Sitzung','Vorhandene Session-Daten können weiterverwendet werden','Broker wird beendet','Topic wird gelöscht'],1,'Bei Clean Session = 0 kann der Broker vorhandene Sitzungsdaten weiterverwenden.'],
+['Welches Paket bestätigt UNSUBSCRIBE?',['SUBACK','PUBACK','UNSUBACK','CONNACK'],2,'UNSUBACK bestätigt das Abbestellen eines oder mehrerer Topic-Filter.']
+];
+let qi=0,score=0,locked=false;
+function drawExam(){let d=examQs[qi];$('#exam').innerHTML='<div class="muted small">Frage '+(qi+1)+' / '+examQs.length+' · '+score+' richtig</div><div class="progress"><i style="width:'+(qi/examQs.length*100)+'%"></i></div><h3>'+d[0]+'</h3>'+d[1].map((x,i)=>'<button class="quizopt" data-i="'+i+'">'+x+'</button>').join('')+'<div class="feedback muted" id="examFeedback">Wähle eine Antwort.</div>';locked=false;$('#nextExam').disabled=true;$('#nextExam').textContent=qi===examQs.length-1?'Ergebnis':'Weiter';$$('#exam button').forEach(b=>b.onclick=()=>{if(locked)return;locked=true;let ok=+b.dataset.i===d[2];if(ok)score++;$$('#exam button').forEach(x=>{x.disabled=true;if(+x.dataset.i===d[2])x.classList.add('correct')});if(!ok)b.classList.add('wrong');$('#examFeedback').textContent=(ok?'Richtig. ':'Noch nicht. ')+d[3];$('#nextExam').disabled=false})}
+$('#nextExam').onclick=()=>{if(!locked)return;if(qi<examQs.length-1){qi++;drawExam()}else{$('#exam').innerHTML='<h3>Ergebnis: '+score+' / '+examQs.length+'</h3><p>'+ (score>=7?'Sehr gut! Wiederhole trotzdem die Erklärungen.':score>=5?'Guter Anfang. Schau dir die falsch beantworteten Themen noch einmal an.':'Nutze die Lernkapitel und versuche es danach erneut.')+'</p>';$('#nextExam').textContent='Test wiederholen';$('#nextExam').onclick=()=>{qi=0;score=0;drawExam()}}};
+update();drawExam();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>

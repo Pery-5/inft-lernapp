@@ -1,0 +1,9 @@
+{
+  "name": "INFT Lernapp – Routing & MQTT",
+  "short_name": "INFT Lernapp",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "lang": "de"
+}
